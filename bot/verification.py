@@ -147,7 +147,8 @@ class Verification:
             sent = await bot.send_message(
                 chat.id,
                 f"{user.full_name}, подтвердите, что вы не бот: нажмите «Я человек» "
-                "или напишите /verify. У вас 3 минуты на подтверждение.",
+                "или напишите /verify. У вас 3 минуты на подтверждение. "
+                "Иначе вы будете удалены из группы.",
                 message_thread_id=sendable_topic(chat, thread_id) if chat.is_forum else None,
                 reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
                     InlineKeyboardButton(text="Я человек", callback_data=f"verify:{user.id}:{nonce}")

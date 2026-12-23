@@ -23,6 +23,7 @@ class VerificationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_confirmation_removes_prompt_and_pending(self):
         await self.service.begin(self.bot, self.chat, self.user)
+        self.assertIn("У вас 3 минуты на подтверждение. Иначе вы будете удалены из группы.", self.bot.send_message.await_args.args[1])
         result = await self.service.confirm(self.bot, self.chat.id, self.user.id)
         self.assertIn("Спасибо", result)
         self.assertNotIn((self.chat.id, 42), self.service.pending)

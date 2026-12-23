@@ -171,6 +171,39 @@ class FilterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer fake-key")
         self.assertEqual(factory.call_args.kwargs["timeout"].total, 8)
 
+    async def test_full_dispatcher_handles_own_commands_and_checks_unknown_slash_text(self):
+        from bot.__main__ import create_dispatcher
+        from bot.spam_filter import SpamDecision
+
+        detector = AsyncMock()
+        detector.classify.return_value = SpamDecision(False, (), "diagnostic")
+        with patch("bot.__main__.SpamFilter", return_value=detector):
+            dp = create_dispatcher(Settings(bot_token=""))
+        bot = Bot(token="123456789:TEST_TOKEN_FOR_OFFLINE_CHECKS_ONLY")
+        bot.session = AsyncMock()
+        bot.me = AsyncMock(return_value=SimpleNamespace(username="defender_test_bot", active_usernames=[]))
+        chat = Chat(id=-1001234567890, type="supergroup", is_forum=True)
+        user = User(id=42, is_bot=False, first_name="Тест")
+        dp["verification"].verified.add((chat.id, user.id))
+        values = [
+            ("/start", False), ("/help", False), ("/id", False),
+            ("/verify", False), ("/help@defender_test_bot", False),
+            ("казино", True), ("/казино", True),
+            ("/verifyish казино", True), ("/start@other_bot казино", True),
+        ]
+        try:
+            for index, (text, should_classify) in enumerate(values, 1):
+                with self.subTest(text=text):
+                    detector.classify.reset_mock()
+                    message = Message(message_id=index, chat=chat, date=datetime.now(timezone.utc), from_user=user, text=text, message_thread_id=77, is_topic_message=True)
+                    await dp.feed_update(bot, Update(update_id=index, message=message))
+                    if should_classify:
+                        detector.classify.assert_awaited_once_with(text)
+                    else:
+                        detector.classify.assert_not_awaited()
+        finally:
+            await bot.session.close()
+
     async def test_routing_requires_verified_user_and_keeps_topic(self):
         service = Verification()
         detector, client = self.make()

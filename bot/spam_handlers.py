@@ -21,8 +21,8 @@ def create_spam_router(verification: Verification, detector: SpamFilter, setting
     async def analyze(message: Message):
         if not message.from_user or message.sender_chat or message.from_user.is_bot:
             return
-        if message.text.startswith("/"):
-            return
+        # Служебные команды уже обработаны предыдущими роутерами.
+        # Остальной текст, включая неизвестные команды, проверяется как обычно.
         if (message.chat.id, message.from_user.id) not in verification.verified:
             return
         decision = await detector.classify(message.text)
